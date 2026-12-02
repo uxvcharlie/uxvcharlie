@@ -79,7 +79,7 @@ def faro(encendido: bool, cuando: datetime | None) -> str:
         piezas.append(f'<circle cx="{CX}" cy="{LAMPARA}" r="42" fill="url(#halo)" class="pulso"/>')
 
     # Mar: dos olas desfasadas.
-    for k, (y, color, dur) in enumerate(((236, "#2a1620", 7), (252, "#4a1c2d", 5))):
+    for k, (y, color, dur) in enumerate(((236, "#2a1620", 14), (252, "#4a1c2d", 10))):
         trazo = "M-40," + str(y) + " " + " ".join(f"q40,-12 80,0 t80,0" for _ in range(12)) + f" V{ALTO} H-40 Z"
         piezas.append(f'<path d="{trazo}" fill="{color}" class="ola" style="animation-duration:{dur}s"/>')
 
@@ -118,7 +118,7 @@ def faro(encendido: bool, cuando: datetime | None) -> str:
               f"@keyframes giro{{0%{{transform:scaleX(1)}}50%{{transform:scaleX(-1)}}100%{{transform:scaleX(1)}}}}"
               f".haz{{transform-origin:{CX}px {LAMPARA}px;animation:giro 6s ease-in-out infinite}}.haz.b{{animation-delay:-3s}}"
               "@keyframes pulso{0%,100%{opacity:.55}50%{opacity:1}}.pulso{animation:pulso 3s ease-in-out infinite}"
-              "@keyframes ola{0%{transform:translateX(0)}100%{transform:translateX(-80px)}}.ola{animation:ola linear infinite}")
+              "@keyframes ola{0%{transform:translateX(0)}100%{transform:translateX(-160px)}}.ola{animation:ola linear infinite}")
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{ANCHO}" height="{ALTO}" viewBox="0 0 {ANCHO} {ALTO}">\n'
         f'<!-- Fuente: JetBrains Mono, SIL Open Font License 1.1 -->\n'

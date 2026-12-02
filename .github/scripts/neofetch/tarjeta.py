@@ -210,7 +210,7 @@ def construir(usuario: str, kernel: str, arte: list, d: dict) -> str:
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("usuario")
-    p.add_argument("--arte", default=str(AQUI / "arte-avatar-vino.json"))
+    p.add_argument("--arte", default=str(AQUI / "arte-avatar.json"))
     p.add_argument("--kernel", default="Linux 7.2.14-arch1-1")
     p.add_argument("--datos", help="JSON con los datos ya bajados (para probar sin la API)")
     p.add_argument("--guardar-datos", help="guarda en este JSON los datos bajados de la API")

@@ -117,7 +117,7 @@ def mapa() -> str:
     estilo = (fuente("jbm-latin-Regular.woff2", 400) + fuente("jbm-latin-Bold.woff2", 700) +
               "text{font-family:J,'JetBrains Mono',ui-monospace,monospace;white-space:pre}"
               "@keyframes latido{0%,100%{opacity:1}50%{opacity:.25}}"
-              "@keyframes onda{0%{r:4;opacity:.9}100%{r:20;opacity:0}}"
+              "@keyframes onda{0%{r:4px;opacity:.9}100%{r:20px;opacity:0}}"
               ".latido{animation:latido 1.6s ease-in-out infinite}"
               ".onda{animation:onda 2.4s ease-out infinite}")
     return (

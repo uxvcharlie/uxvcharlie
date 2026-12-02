@@ -103,7 +103,7 @@ def construir(firmas: list) -> str:
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{ANCHO}" height="{alto}" viewBox="0 0 {ANCHO} {alto}">\n'
         f'<!-- Fuente: JetBrains Mono, SIL Open Font License 1.1 -->\n'
-        f'<title>Muro de visitantes: {len(firmas)} firmas</title>\n'
+        f'<title>Muro de visitantes: {total}</title>\n'
         f'<style>{estilo}</style>\n'
         f'<defs><linearGradient id="borde" x1="0" y1="0" x2="1" y2="1">'
         f'<stop offset="0" stop-color="#b0566f"/><stop offset="1" stop-color="#4f3852"/></linearGradient></defs>\n'

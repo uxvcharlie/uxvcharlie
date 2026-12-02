@@ -124,12 +124,13 @@ def acuario(lista: list) -> str:
         derecha = az.random() < 0.5
         a_, b_ = (-s * 2, ANCHO + s * 2) if derecha else (ANCHO + s * 2, -s * 2)
         dur, retraso = az.uniform(22, 48), -az.uniform(0, 48)
-        estilos.append(f".p{i}{{--a:{a_:.0f}px;--b:{b_:.0f}px;animation:nada {dur:.1f}s linear {retraso:.1f}s infinite}}"
-                       f".q{i}{{animation:ondea {az.uniform(2, 4):.1f}s ease-in-out {-az.uniform(0, 4):.1f}s infinite}}")
-        x0 = az.uniform(60, ANCHO - 60)  # sitio sin animación (por si el visor no la corre)
+        ondea_dur, ondea_ret = az.uniform(2, 4), -az.uniform(0, 4)
+        x0 = round(az.uniform(60, ANCHO - 60))  # sitio sin animación (por si el visor no la corre)
+        estilos.append(f".p{i}{{--a:{a_ - x0:.0f}px;--b:{b_ - x0:.0f}px;animation:nada {dur:.1f}s linear {retraso:.1f}s infinite}}"
+                       f".q{i}{{animation:ondea {ondea_dur:.1f}s ease-in-out {ondea_ret:.1f}s infinite}}")
         forma = pez(s, color[r["lenguaje"]], False)
         volteo = "" if derecha else ' transform="scale(-1 1)"'
-        piezas.append(f'<g transform="translate({x0:.0f} {y:.0f})"><g class="p{i}"><g class="q{i}"><g{volteo}>{forma}'
+        piezas.append(f'<g transform="translate({x0} {y:.0f})"><g class="p{i}"><g class="q{i}"><g{volteo}>{forma}'
                       f'<title>{escape(r["nombre"])} · {r["commits"]} commits · {r["lenguaje"]}</title></g></g></g></g>')
 
     for j, r in enumerate(dormidos):
