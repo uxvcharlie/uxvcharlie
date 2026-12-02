@@ -36,7 +36,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NUMERO: ${{ github.event.issue.number }}
         run: |
-          pip install "imagen-a-ascii @ git+https://github.com/uxvcharlie/imagen-a-ascii@6d8682734ceca93a315378f1c214b3604a0491a5"
           # firmar.py lee el issue del evento y rechaza nombres raros antes de tocar nada.
           python .github/scripts/visitantes/firmar.py .github/scripts/visitantes/firmas.json | tee /tmp/firma.txt
           git config user.name "github-actions[bot]"
@@ -45,7 +44,7 @@ jobs:
           git commit -q -m "$(cat /tmp/firma.txt)"
           git pull -q --rebase origin main
           git push -q origin main
-          gh issue comment "$NUMERO" --body "Gracias por firmar. Tu avatar ya está en el muro de visitantes del perfil, en ASCII. Puede tardar unos minutos en verse."
+          gh issue comment "$NUMERO" --body "Gracias por firmar. Tu avatar ya está en el muro de visitantes del perfil. Puede tardar unos minutos en verse."
           gh issue close "$NUMERO" --reason completed
 
       - name: Tarjeta neofetch
