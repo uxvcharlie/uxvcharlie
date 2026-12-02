@@ -26,9 +26,7 @@
 
 <img src="assets/divisor-sonando.svg" width="100%" alt="~/sonando" />
 
-<a href="https://github.com/kittinan/spotify-github-profile"><img src="https://delicate-morning-4cf2.cruvasquez.workers.dev/?uid=31iux7plduagjm2i3hice7rnhg2a&amp;cover_image=true&amp;show_offline=false&amp;background_color=0d1117&amp;interchange=false&amp;profanity=false&amp;hide_remaster=false&amp;paleta=vino" alt="spotify-github-profile" /></a>
-
-<img src="https://delicate-morning-4cf2.cruvasquez.workers.dev/?uid=31iux7plduagjm2i3hice7rnhg2a&amp;forma=casete" width="420" alt="Casete con la canción que suena o el último tema" />
+<a href="https://github.com/kittinan/spotify-github-profile"><img src="https://delicate-morning-4cf2.cruvasquez.workers.dev/?uid=31iux7plduagjm2i3hice7rnhg2a&amp;cover_image=true&amp;show_offline=false&amp;background_color=0d1117&amp;interchange=false&amp;profanity=false&amp;hide_remaster=false&amp;paleta=vino&amp;forma=ambos" width="420" alt="Spotify: canción sonando o último tema, con casete" /></a>
 
 <img src="assets/divisor-visitantes.svg" width="100%" alt="~/visitantes" />
 

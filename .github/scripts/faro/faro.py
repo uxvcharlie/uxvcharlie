@@ -1,6 +1,7 @@
-"""Faro del README: la luz gira solo si hiciste un push público en las últimas 24 horas.
+"""Faro del README: la luz gira solo si hiciste un push (público o privado) en las últimas 24 horas.
 
-Lee los eventos públicos del usuario (PushEvent). Con luz apagada muestra hace cuánto fue el último.
+Combina commits recientes de repos (GraphQL), eventos PushEvent y el calendario de contribuciones
+(que incluye repos privados). Con luz apagada muestra hace cuánto fue el último.
 Solo usa la librería estándar.
 
 Uso:
@@ -13,8 +14,9 @@ import base64
 import json
 import os
 import random
+import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -33,17 +35,116 @@ CLAVE = "#d87492"
 ROSA = "#f0a8bc"
 VINO = "#7a2e48"
 HORAS_ENCENDIDO = 24
+MANAGUA = timezone(timedelta(hours=-6))
 
 
-def ultimo_push(usuario: str, token: str | None) -> datetime | None:
+def graphql(consulta: str, token: str) -> dict:
+    pedido = urllib.request.Request(
+        "https://api.github.com/graphql",
+        data=json.dumps({"query": consulta}).encode(),
+        headers={"Authorization": f"bearer {token}", "User-Agent": "faro-perfil"},
+    )
+    with urllib.request.urlopen(pedido, timeout=30) as r:
+        respuesta = json.load(r)
+    if "errors" in respuesta:
+        raise SystemExit(f"GraphQL: {respuesta['errors']}")
+    return respuesta["data"]
+
+
+def _eventos_push(usuario: str, token: str | None) -> list[datetime]:
     cabeceras = {"User-Agent": "faro-perfil", "Accept": "application/vnd.github+json"}
     if token:
         cabeceras["Authorization"] = f"Bearer {token}"
-    pedido = urllib.request.Request(f"https://api.github.com/users/{usuario}/events/public?per_page=100", headers=cabeceras)
-    with urllib.request.urlopen(pedido, timeout=30) as r:
-        eventos = json.load(r)
-    fechas = [e["created_at"] for e in eventos if e["type"] == "PushEvent"]
-    return datetime.fromisoformat(max(fechas).replace("Z", "+00:00")) if fechas else None
+    rutas = [f"/users/{usuario}/events?per_page=100", f"/users/{usuario}/events/public?per_page=100"] if token else [
+        f"/users/{usuario}/events/public?per_page=100"
+    ]
+    eventos = []
+    for ruta in rutas:
+        try:
+            with urllib.request.urlopen(urllib.request.Request(f"https://api.github.com{ruta}", headers=cabeceras), timeout=30) as r:
+                eventos = json.load(r)
+            break
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403, 404):
+                continue
+            raise
+    usuario_low = usuario.lower()
+    perfil_repo = f"{usuario_low}/{usuario_low}"
+    fechas = []
+    for e in eventos:
+        if e.get("type") != "PushEvent":
+            continue
+        actor = (e.get("actor") or {}).get("login", "").lower()
+        if actor != usuario_low:
+            continue
+        repo = (e.get("repo") or {}).get("name", "").lower()
+        ref = (e.get("payload") or {}).get("ref", "")
+        if repo == perfil_repo and ref == "refs/heads/output":
+            continue
+        fechas.append(datetime.fromisoformat(e["created_at"].replace("Z", "+00:00")))
+    return fechas
+
+
+def _commits_y_calendario(usuario: str, token: str) -> tuple[list[datetime], date | None]:
+    ahora = datetime.now(timezone.utc)
+    desde = (ahora - timedelta(days=90)).isoformat()
+    hasta = (ahora + timedelta(days=1)).isoformat()
+    datos = graphql(f'''{{
+      user(login: "{usuario}") {{
+        repositories(ownerAffiliations: OWNER, first: 30, orderBy: {{field: PUSHED_AT, direction: DESC}}) {{
+          nodes {{
+            name
+            isPrivate
+            pushedAt
+            defaultBranchRef {{
+              name
+              target {{
+                ... on Commit {{
+                  history(first: 10) {{
+                    nodes {{
+                      committedDate
+                      author {{ user {{ login }} }}
+                      committer {{ user {{ login }} }}
+                    }}
+                  }}
+                }}
+              }}
+            }}
+          }}
+        }}
+        contributionsCollection(from: "{desde}", to: "{hasta}") {{
+          contributionCalendar {{
+            weeks {{
+              contributionDays {{
+                date
+                contributionCount
+              }}
+            }}
+          }}
+        }}
+      }}
+    }}''', token)["user"]
+
+    usuario_low = usuario.lower()
+    fechas = []
+    for repo in datos["repositories"]["nodes"]:
+        rama = repo.get("defaultBranchRef")
+        target = rama.get("target") if rama else None
+        nodos = (target.get("history") or {}).get("nodes", []) if target else []
+        for c in nodos:
+            autor = ((c.get("author") or {}).get("user") or {}).get("login", "").lower()
+            committer = ((c.get("committer") or {}).get("user") or {}).get("login", "").lower()
+            if autor == usuario_low or committer == usuario_low:
+                fechas.append(datetime.fromisoformat(c["committedDate"].replace("Z", "+00:00")))
+                break
+
+    dias = [
+        date.fromisoformat(d["date"])
+        for w in datos["contributionsCollection"]["contributionCalendar"]["weeks"]
+        for d in w["contributionDays"]
+        if d["contributionCount"] > 0
+    ]
+    return fechas, (max(dias) if dias else None)
 
 
 def hace(cuando: datetime | None) -> str:
@@ -57,13 +158,36 @@ def hace(cuando: datetime | None) -> str:
     return f"hace {horas // 24} días"
 
 
+def estado_push(usuario: str, token: str | None) -> tuple[bool, str]:
+    fechas_exactas = _eventos_push(usuario, token)
+    ultimo_dia_cal = None
+    if token:
+        commits, ultimo_dia_cal = _commits_y_calendario(usuario, token)
+        fechas_exactas.extend(commits)
+
+    ahora = datetime.now(timezone.utc)
+    ultimo_exacto = max(fechas_exactas) if fechas_exactas else None
+    if ultimo_exacto is not None and (ahora - ultimo_exacto).total_seconds() < HORAS_ENCENDIDO * 3600:
+        return True, hace(ultimo_exacto)
+
+    if ultimo_dia_cal is not None:
+        hoy_ni = ahora.astimezone(MANAGUA).date()
+        if ultimo_dia_cal >= hoy_ni:
+            return True, "hoy"
+        if ultimo_exacto is None or ultimo_dia_cal > ultimo_exacto.date():
+            dias = max(1, (hoy_ni - ultimo_dia_cal).days)
+            return False, "ayer" if dias == 1 else f"hace {dias} días"
+
+    return False, hace(ultimo_exacto)
+
+
 def fuente(nombre: str, peso: int) -> str:
     datos = base64.b64encode((FUENTES / nombre).read_bytes()).decode()
     return (f"@font-face{{font-family:J;font-weight:{peso};"
             f"src:url(data:font/woff2;base64,{datos}) format('woff2')}}")
 
 
-def faro(encendido: bool, cuando: datetime | None) -> str:
+def faro(encendido: bool, texto_ultimo: str) -> str:
     piezas = []
     azar = random.Random("faro")
     for i in range(70):  # estrellas
@@ -105,7 +229,7 @@ def faro(encendido: bool, cuando: datetime | None) -> str:
         f'<tspan fill="{CLAVE}">uxvcharlie@arch</tspan><tspan fill="{GRIS}">:~$</tspan><tspan fill="{TEXTO}" dx="{LETRA:.1f}">systemctl status faro</tspan>',
         f'<tspan fill="{color}">{punto}</tspan><tspan fill="{TEXTO}" dx="{LETRA:.1f}">faro.service</tspan><tspan fill="{GRIS}" dx="{LETRA:.1f}">- luz de commits</tspan>',
         f'<tspan fill="{GRIS}">Estado:</tspan><tspan fill="{color}" dx="{LETRA:.1f}">{estado}</tspan>',
-        f'<tspan fill="{GRIS}">Último push:</tspan><tspan fill="{TEXTO}" dx="{LETRA:.1f}">{escape(hace(cuando))}</tspan>',
+        f'<tspan fill="{GRIS}">Último push:</tspan><tspan fill="{TEXTO}" dx="{LETRA:.1f}">{escape(texto_ultimo)}</tspan>',
         f'<tspan fill="{GRIS}">Regla:</tspan><tspan fill="{TEXTO}" dx="{LETRA:.1f}">se enciende con un push en las últimas {HORAS_ENCENDIDO} h</tspan>',
     ]
     for i, t in enumerate(lineas):
@@ -144,13 +268,12 @@ def main():
     p.add_argument("--forzar", choices=["encendido", "apagado"], help="probar el diseño sin pedir nada a la API")
     a = p.parse_args()
     if a.forzar:
-        cuando = datetime.now(timezone.utc) if a.forzar == "encendido" else datetime(2026, 11, 17, tzinfo=timezone.utc)
         encendido = a.forzar == "encendido"
+        texto_ultimo = "hace menos de una hora" if encendido else "hace 7 días"
     else:
-        cuando = ultimo_push(a.usuario, os.environ.get("GH_TOKEN"))
-        encendido = cuando is not None and (datetime.now(timezone.utc) - cuando).total_seconds() < HORAS_ENCENDIDO * 3600
-    Path(a.salida).write_text(faro(encendido, cuando), encoding="utf-8")
-    print("encendido" if encendido else "apagado", hace(cuando))
+        encendido, texto_ultimo = estado_push(a.usuario, os.environ.get("GH_TOKEN"))
+    Path(a.salida).write_text(faro(encendido, texto_ultimo), encoding="utf-8")
+    print("encendido" if encendido else "apagado", texto_ultimo)
 
 
 if __name__ == "__main__":

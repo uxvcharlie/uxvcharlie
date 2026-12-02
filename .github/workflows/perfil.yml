@@ -2,7 +2,7 @@ name: Perfil
 
 on:
   schedule:
-    - cron: "0 6 * * *"   # todos los días, 00:00 en Nicaragua
+    - cron: "0 */3 * * *"   # cada 3 horas
   workflow_dispatch:
   issues:
     # Muro de visitantes: cualquier issue nuevo es una firma, sin importar el título
@@ -85,7 +85,7 @@ jobs:
 
       - name: Faro
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
         run: |
           python .github/scripts/faro/faro.py ${{ github.repository_owner }} -o /tmp/salida/faro.svg
 
