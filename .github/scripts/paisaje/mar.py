@@ -81,13 +81,13 @@ def atardecer(d, kernel, encendido, ultimo):
     ix = 474
     info = [("OS", "Arch Linux x86_64"), ("WM", "Hyprland"), ("Kernel", kernel), ("Uptime", neo.tiempo_desde(date.fromisoformat(d["creada"]), date.today())),
             ("Repos", d["repos"]), ("Commits", f"{d['commits']:,}"), ("Contribuciones", f"{d['contribuciones']:,}"), ("Estrellas", d["estrellas"]),
-            ("Faro", f"{'encendido' if encendido else 'apagado'}, último push {ultimo}")]
+            ("Faro", "encendido" if encendido else "apagado"), ("Último push", ultimo)]
     ff.append(f'<text x="{ix}" y="116" font-size="19" font-weight="700"><tspan fill="{ORO}">uxvcharlie</tspan><tspan fill="{TEXTO}">@</tspan><tspan fill="{NARANJA}">arch</tspan></text>')
     ff.append(f'<rect x="{ix}" y="128" width="190" height="2" rx="1" fill="url(#raya)"/>')
     for i, (k, v) in enumerate(info):
         ff.append(f'<text x="{ix}" y="{156 + i * 24}" font-size="14"><tspan fill="{ORO}" font-weight="700">{k}</tspan><tspan fill="{TEXTO}">: {escape(str(v))}</tspan></text>')
     for i, c in enumerate((VINO, CORAL, NARANJA, ORO, VERDE, TURQUESA, CELESTE, VIOLETA)):
-        ff.append(f'<rect x="{ix + i * 27}" y="378" width="27" height="17" fill="{c}"/>')
+        ff.append(f'<rect x="{ix + i * 27}" y="394" width="27" height="17" fill="{c}"/>')
     baja = 34  # el paisaje baja un poco para que el arte del avatar respire
     return svg(alto + baja, f'<rect width="{W}" height="{hz + baja + 2}" fill="url(#cielo)"/>' + estrellas("ocaso", 4, 4, W - 4, 330, 70, .6, ((0, 28, 260, 50), (468, 96, 810, 400), (30, 74, 440, 420))) + f'<g transform="translate(0 {baja})">{"".join(p)}</g>' + "".join(ff),
                vertical("cielo", (0, CIELO4), (.34, "#5e2570"), (.60, "#97305f"), (.80, "#e0573f"), (.93, "#ff9a45"), (1, "#ffc768"))
