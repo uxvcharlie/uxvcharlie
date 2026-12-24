@@ -1,112 +1,10 @@
-"""Atardecer con fastfetch, volcanes y faro; y el mar: lenguajes, visitantes y acuario."""
+"""El mar: visitantes y acuario."""
 import math
 import sys
-from datetime import date
 from base import *
 
-sys.path[:0] = [str(REPO / ".github/scripts/neofetch"), str(REPO / ".github/scripts/visitantes")]
+sys.path.insert(0, str(REPO / ".github/scripts/visitantes"))
 import muro
-import tarjeta as neo
-import json
-
-
-def ola(y, color, alto, amp=10, op=1, dur=14, largo=160):
-    d = f"M-{largo * 2},{y} " + f"q{largo / 4},{-amp} {largo / 2},0 t{largo / 2},0 " * 10 + f"V{alto} H-{largo * 2}Z"
-    return f'<path d="{d}" fill="{color}" opacity="{op}" class="ola" style="animation-duration:{dur}s"/>'
-
-
-# ---------- atardecer ----------
-
-def atardecer(d, kernel, encendido, ultimo):
-    alto, hz = 776, 640  # hz = línea del horizonte
-    LE, FI, mx, my = 7.8, 15.6, 30, 74
-    arte = json.loads((REPO / ".github/scripts/neofetch/arte-avatar.json").read_text())
-    p = []
-    # Sol y nubes.
-    sx = 452
-    p.append(f'<circle cx="{sx}" cy="{hz - 26}" r="250" fill="url(#solh)"/><circle cx="{sx}" cy="{hz - 26}" r="62" fill="url(#sol)"/>')
-    a = azar("nubes")
-    for i, (x, y, w, c, o) in enumerate(((120, 508, 250, "#ff8f7a", .30), (700, 486, 300, "#ff9f6b", .26), (410, 540, 220, "#ffd08a", .34), (610, 566, 260, "#ffb36b", .34), (180, 562, 200, "#ff9a7a", .30))):
-        p.append(f'<g class="nube" style="animation-duration:{40 + i * 9}s">' + "".join(
-            f'<rect x="{x - w / 2 + a.uniform(-24, 24) + k * 14:.0f}" y="{y + k * 7}" width="{w * (1 - k * .24):.0f}" height="7" rx="3.5" fill="{c}" opacity="{o}"/>' for k in range(3)) + "</g>")
-    p.append("".join(f'<path d="M{x},{y} q5,-6 9,0 q4,-6 9,0" fill="none" stroke="#3a1838" stroke-width="2" stroke-linecap="round" class="ave" style="animation-delay:-{k}s"/>'
-                     for k, (x, y) in enumerate(((524, 520), (548, 534), (506, 540)))))
-    # Cordillera lejana, Momotombo y Momotombito.
-    p.append(f'<path d="M0,{hz} V604 Q60,586 120,600 T250,596 T380,614 T520,618 T660,606 T780,598 T846,604 V{hz}Z" fill="#a8405a" opacity=".75"/>')
-    p.append(f'<g class="humo"><circle cx="206" cy="462" r="9" fill="#ffd9c9" opacity=".5"/><circle cx="217" cy="448" r="13" fill="#ffd9c9" opacity=".34"/><circle cx="234" cy="432" r="17" fill="#ffd9c9" opacity=".2"/></g>')
-    p.append(f'<path d="M34,{hz} C104,600 150,540 188,482 L196,474 L206,478 L215,473 L223,482 C262,540 312,602 384,{hz}Z" fill="url(#volcan)"/>')
-    p.append(f'<path d="M223,482 C262,540 312,602 384,{hz} H262 C250,590 236,530 215,473Z" fill="#ff8a5c" opacity=".30"/>')
-    p.append(f'<path d="M334,{hz} C352,622 366,604 378,592 L386,592 C400,606 414,624 432,{hz}Z" fill="#4a1a45"/>')
-    # Agua: reflejo del sol y olas que bajan hacia el turquesa.
-    p.append(f'<rect y="{hz}" width="{W}" height="{alto - hz}" fill="url(#agua)"/>')
-    for i in range(13):
-        w = 120 - abs(i - 3) * 7 + a.uniform(-18, 18)
-        p.append(f'<rect x="{sx - w / 2 + a.uniform(-12, 12):.0f}" y="{hz + 5 + i * 8.4:.0f}" width="{w:.0f}" height="3.2" rx="1.6" fill="#ffe2a0" opacity="{.8 - i * .052:.2f}" class="t{i % 3}b"/>')
-    p.append(ola(706, "#1d6f7c", alto, 9, .55, 17))
-    # Faro sobre la roca, a la derecha.
-    fx, ly = 716, 470
-    if encendido:
-        for lado, k in ((1, "a"), (-1, "b")):
-            fin = fx + lado * 640
-            p.append(f'<polygon points="{fx},{ly - 5} {fin},{ly - 84} {fin},{ly + 66}" fill="url(#haz{"R" if lado == 1 else "L"})" class="haz {k}"/>')
-        p.append(f'<circle cx="{fx}" cy="{ly}" r="56" fill="url(#lampara)" class="pulso"/>')
-    by, ht = 634, 146
-    for i in range(5):
-        y0, y1 = by - ht + i * ht / 5, by - ht + (i + 1) * ht / 5
-        a0, a1 = (17 + (y - (by - ht)) / ht * 14 for y in (y0, y1))
-        p.append(f'<polygon points="{fx - a0:.1f},{y0:.1f} {fx + a0:.1f},{y0:.1f} {fx + a1:.1f},{y1:.1f} {fx - a1:.1f},{y1:.1f}" fill="{"#d8334a" if i % 2 == 0 else "#fff3e6"}"/>')
-    p.append(f'<polygon points="{fx + 4},{by - ht} {fx + 17},{by - ht} {fx + 31},{by} {fx + 8},{by}" fill="#2a0f2e" opacity=".26"/>')
-    p.append(f'<rect x="{fx - 25}" y="{by - ht - 5}" width="50" height="7" rx="2" fill="#2a1230"/><rect x="{fx - 14}" y="{ly - 13}" width="28" height="27" fill="{"#fff8d6" if encendido else "#2a1a3a"}" stroke="#2a1230" stroke-width="3"/>'
-             f'<path d="M{fx - 19},{ly - 13} Q{fx},{ly - 40} {fx + 19},{ly - 13}Z" fill="#d8334a"/><path d="M{fx},{ly - 28} v-12" stroke="#2a1230" stroke-width="3"/>'
-             f'<rect x="{fx - 6}" y="{by - 27}" width="12" height="27" rx="6" fill="#2a1230"/>')
-    p.append(f'<path d="M{fx - 128},{alto} C{fx - 112},700 {fx - 84},650 {fx - 44},632 L{fx + 40},630 C{fx + 78},646 {fx + 104},676 {W + 10},690 V{alto}Z" fill="#241232"/>'
-             f'<path d="M{fx - 84},664 Q{fx - 60},642 {fx - 40},634 L{fx + 36},632 Q{fx},650 {fx - 30},652Z" fill="#57305a" opacity=".8"/>')
-    for x, h in ((800, 88), (826, 66)):  # palmeras
-        p.append(f'<g transform="translate({x} 688)"><g class="palma"><path d="M0,0 Q-5,{-h / 2} 3,{-h}" stroke="#1a0c26" stroke-width="5" fill="none"/>'
-                 + "".join(f'<path d="M3,{-h} q{dx * .5:.0f},{dy - 12} {dx},{dy}" stroke="#1a0c26" stroke-width="4" fill="none" stroke-linecap="round"/>' for dx, dy in ((-26, 6), (-20, -8), (22, -8), (28, 6), (4, 14), (-10, 14))) + "</g></g>")
-    p.append(ola(730, "#13616f", alto, 8, .85, 12) + ola(752, MAR0, alto, 7, 1, 9))
-    # fastfetch, con el arte del avatar pintado de atardecer.
-    ff = [prompt("fastfetch", ORO, 30, 44)]
-    n = len(arte)
-    for f, fila in enumerate(arte):
-        col, tr = 0, []
-        base = mezcla("#ffe27a", "#ff8a5c", f / n * 2) if f < n / 2 else mezcla("#ff8a5c", "#ffb3d1", f / n * 2 - 1)
-        for t, c in fila:
-            if c:
-                r, g, b = (int(c[i:i + 2], 16) for i in (0, 2, 4))
-                color = mezcla("#6a3a7a", base, min(1, .35 + r / 255 * .75)) if r > g + 20 else mezcla("#6b4a8a", "#fff6ea", r / 255)
-                tr.append(f'<tspan x="{mx + col * LE:.1f}" fill="{color}">{escape(t)}</tspan>')
-            col += len(t)
-        ff.append(f'<text y="{my + (f + .8) * FI:.1f}" font-size="13" font-weight="700">{"".join(tr)}</text>')
-    ix = 474
-    info = [("OS", "Arch Linux x86_64"), ("WM", "Hyprland"), ("Kernel", kernel), ("Uptime", neo.tiempo_desde(date.fromisoformat(d["creada"]), date.today())),
-            ("Repos", d["repos"]), ("Commits", f"{d['commits']:,}"), ("Contribuciones", f"{d['contribuciones']:,}"), ("Estrellas", d["estrellas"]),
-            ("Faro", "encendido" if encendido else "apagado"), ("Último push", ultimo)]
-    ff.append(f'<text x="{ix}" y="116" font-size="19" font-weight="700"><tspan fill="{ORO}">uxvcharlie</tspan><tspan fill="{TEXTO}">@</tspan><tspan fill="{NARANJA}">arch</tspan></text>')
-    ff.append(f'<rect x="{ix}" y="128" width="190" height="2" rx="1" fill="url(#raya)"/>')
-    for i, (k, v) in enumerate(info):
-        ff.append(f'<text x="{ix}" y="{156 + i * 24}" font-size="14"><tspan fill="{ORO}" font-weight="700">{k}</tspan><tspan fill="{TEXTO}">: {escape(str(v))}</tspan></text>')
-    for i, c in enumerate((VINO, CORAL, NARANJA, ORO, VERDE, TURQUESA, CELESTE, VIOLETA)):
-        ff.append(f'<rect x="{ix + i * 27}" y="394" width="27" height="17" fill="{c}"/>')
-    baja = 34  # el paisaje baja un poco para que el arte del avatar respire
-    return svg(alto + baja, f'<rect width="{W}" height="{hz + baja + 2}" fill="url(#cielo)"/>' + estrellas("ocaso", 4, 4, W - 4, 330, 70, .6, ((0, 28, 260, 50), (468, 96, 810, 400), (30, 74, 440, 420))) + f'<g transform="translate(0 {baja})">{"".join(p)}</g>' + "".join(ff),
-               vertical("cielo", (0, CIELO4), (.34, "#5e2570"), (.60, "#97305f"), (.80, "#e0573f"), (.93, "#ff9a45"), (1, "#ffc768"))
-               + vertical("agua", (0, "#f08a4b"), (.14, "#b9566a"), (.42, "#4b5a80"), (.75, "#1a6878"), (1, MAR0))
-               + vertical("sol", "#fffbe0", "#ffd65c", "#ff9a45") + halo("solh", "#ffd27a", .85) + halo("lampara", "#fff6c8", .95)
-               + vertical("volcan", "#7a2a55", "#4a1a45", "#32123a")
-               + f'<linearGradient id="raya"><stop offset="0" stop-color="{ORO}"/><stop offset="1" stop-color="{VINO}"/></linearGradient>'
-               + '<linearGradient id="hazR"><stop offset="0" stop-color="#fff6c8" stop-opacity=".8"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></linearGradient>'
-               + '<linearGradient id="hazL" x1="1" x2="0"><stop offset="0" stop-color="#fff6c8" stop-opacity=".8"/><stop offset="1" stop-color="#ffe08a" stop-opacity="0"/></linearGradient>',
-               f"@keyframes giro{{0%,100%{{transform:scaleX(1)}}50%{{transform:scaleX(-1)}}}}.haz{{transform-origin:{fx}px {ly}px;animation:giro 8s ease-in-out infinite}}"
-               "@keyframes ola{to{transform:translateX(160px)}}.ola{animation:ola linear infinite}"
-               "@keyframes br{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.72)}}"
-               f".t0b,.t1b,.t2b{{transform-origin:{sx}px 0;animation:br 3s ease-in-out infinite}}.t1b{{animation-duration:4.2s}}.t2b{{animation-duration:2.4s}}"
-               "@keyframes nube{0%,100%{transform:translateX(-16px)}50%{transform:translateX(16px)}}.nube{animation:nube ease-in-out infinite}"
-               "@keyframes humo{0%{transform:translate(0,8px);opacity:0}40%{opacity:1}100%{transform:translate(20px,-22px);opacity:0}}.humo{animation:humo 7s ease-out infinite}"
-               "@keyframes pulso{0%,100%{opacity:.6}50%{opacity:1}}.pulso{animation:pulso 3s ease-in-out infinite}"
-               ".ave{animation:flota 4s ease-in-out infinite}"
-               "@keyframes palma{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(2deg)}}.palma{animation:palma 5s ease-in-out infinite}",
-               "fastfetch de uxvcharlie sobre un atardecer con el Momotombo y un faro que gira cuando hay commits recientes")
 
 
 # ---------- bajo el agua ----------
@@ -121,36 +19,10 @@ def css_burbujas(alto):
     return f"@keyframes bur{{0%{{transform:translate(0,0)}}50%{{transform:translate(9px,-{alto / 2:.0f}px)}}88%{{opacity:1}}100%{{transform:translate(0,-{alto + 14}px);opacity:0}}}}.bur{{animation:bur linear infinite}}"
 
 
-def medusa(x, y, s, c, k):
-    t = "".join(f'<path d="M{dx * s:.0f},{s * .1:.0f} q{s * .22:.0f},{s * .5:.0f} 0,{s} t0,{s * l:.0f}" stroke="{c}" stroke-width="{2 if abs(dx) > .4 else 3}" fill="none" opacity=".6" stroke-linecap="round"/>'
-                for dx, l in ((-.62, .5), (-.3, .9), (0, 1.1), (.3, .8), (.62, .4)))
-    return (f'<g transform="translate({x} {y})"><g class="medusa" style="animation-delay:-{k}s"><circle r="{s * 2}" fill="{c}" opacity=".07"/><circle r="{s * 1.4}" fill="{c}" opacity=".08"/><g class="tent">{t}</g>'
-            f'<path d="M{-s},{s * .15:.0f} C{-s},{-s * 1.1:.0f} {s},{-s * 1.1:.0f} {s},{s * .15:.0f} q{-s * .25:.1f},{s * .22:.0f} {-s * .5:.1f},0 t{-s * .5:.1f},0 t{-s * .5:.1f},0 t{-s * .5:.1f},0Z" fill="{c}" opacity=".8"/>'
-            f'<path d="M{-s * .6:.0f},{-s * .2:.0f} Q{-s * .4:.0f},{-s * .62:.0f} {s * .05:.0f},{-s * .62:.0f}" stroke="#fff" stroke-opacity=".6" stroke-width="3" fill="none" stroke-linecap="round"/></g></g>')
-
-
-def lenguajes(filas):
-    filas = filas[:7]
-    alto, suma, mayor = 330, sum(f[1] for f in filas), filas[0][1]
-    unidad = lambda b: f"{b / 1048576:.1f}M" if b >= 1048576 else f"{b / 1024:.0f}K"
-    p = [f'<rect width="{W}" height="{alto}" fill="url(#f)"/>', burbujas("len", 14, alto),
-         medusa(748, 112, 40, VIOLETA, 0), medusa(688, 234, 20, CORAL, 2), medusa(792, 256, 17, CELESTE, 4), prompt("df -h --lenguajes", CORAL)]
-    for i, (n, b, repo) in enumerate(filas):
-        y, c = 86 + i * 33, color_de(n)
-        w = max(8, 250 * b / mayor)
-        p.append(T(28, y, n, 15, c, True) + T(136, y, unidad(b), 13, TENUE)
-                 + f'<rect x="196" y="{y - 12}" width="250" height="14" rx="7" fill="#fff" opacity=".07"/><rect x="196" y="{y - 12}" width="{w:.0f}" height="14" rx="7" fill="{c}"/>'
-                 + T(508, y, f"{b / suma * 100:.1f}%", 14, TEXTO, True, "end") + T(524, y, "/" + (repo if len(repo) < 15 else repo[:14] + "…"), 12, TENUE))
-    return svg(alto, "".join(p), vertical("f", MAR1, MAR2), css_burbujas(alto)
-               + "@keyframes medusa{0%,100%{transform:translateY(9px) scale(1.04,.96)}50%{transform:translateY(-11px) scale(.95,1.05)}}.medusa{animation:medusa 6s ease-in-out infinite}"
-               "@keyframes tent{0%,100%{transform:skewX(-7deg)}50%{transform:skewX(7deg)}}.tent{animation:tent 5s ease-in-out infinite}",
-               "Lenguajes que más uso: " + ", ".join(f[0] for f in filas))
-
-
 def visitantes(firmas):
     alto, r = 250, 50
     rec = sorted(firmas, key=lambda f: f["fecha"], reverse=True)[:5]
-    p, defs = [f'<rect width="{W}" height="{alto}" fill="url(#f)"/>', burbujas("vis", 18, alto), prompt("tail visitantes.log", VIOLETA),
+    p, defs = [f'<rect width="{W}" height="{alto}" fill="url(#f)"/>', burbujas("vis", 18, alto), titulo("Visitantes"),
                T(W - 28, 40, f"{len(firmas)} {'firma' if len(firmas) == 1 else 'firmas'}", 13, TEXTO, ancla="end")], ""
     for i in range(5):
         x, y = 103 + i * 160, 122 + (8 if i % 2 else -4)
@@ -168,7 +40,7 @@ def visitantes(firmas):
             pie = T(0, r + 24, "Dejá tu firma", 13, ORO, True, "middle") if i == len(rec) else ""
         p.append(f'<g transform="translate({x} {y})"><g class="b" style="animation-delay:-{i * 1.3}s">{g}<circle r="{r}" fill="url(#bur)" stroke="#c9f6ff" stroke-opacity="{.8 if i <= len(rec) else .3}" stroke-width="1.6"/>'
                  f'<path d="M{-r * .68:.0f},{-r * .3:.0f} A{r * .74:.0f},{r * .74:.0f} 0 0 1 {-r * .2:.0f},{-r * .7:.0f}" stroke="#fff" stroke-opacity=".7" stroke-width="4" fill="none" stroke-linecap="round"/>{pie}</g></g>')
-    return svg(alto, "".join(p), vertical("f", MAR2, MAR3) + defs
+    return svg(alto, "".join(p), vertical("f", MAR1, MAR3) + defs
                + '<radialGradient id="bur" cx=".5" cy=".5" r=".5"><stop offset=".7" stop-color="#9beaff" stop-opacity="0"/><stop offset="1" stop-color="#9beaff" stop-opacity=".34"/></radialGradient>',
                css_burbujas(alto) + ".b{animation:flota 5s ease-in-out infinite}", "Muro de visitantes: tocá para dejar tu firma")
 
@@ -267,8 +139,8 @@ def acuario(lista):
         y = arena + (2 if fila == 0 else 27)
         p.append(f'<ellipse cx="{x:.0f}" cy="{y + s * .62:.0f}" rx="{s * 1.1:.0f}" ry="3.5" fill="#0a1226" opacity=".35"/><g transform="translate({x:.0f} {y:.0f}) rotate({z.uniform(-9, 9):.0f})"><g{" transform=\"scale(-1 1)\"" if z.random() < .5 else ""} opacity=".92">{pez(r["lenguaje"], s, True, f"d{j}")}</g></g>'
                  + (f'<g transform="translate({x + s * .6:.0f} {y - s:.0f})"><text class="zz" style="animation-delay:-{z.uniform(0, 4):.1f}s" font-size="12" font-weight="700" fill="#e8f4ff">z</text></g>' if j % 2 == 0 else ""))
-    p.append(prompt("ls ~/repos --como-peces", CELESTE))
-    p.append(T(28, 62, f"{len(vivos)} nadan, {len(dorm)} duermen porque llevan más de 45 días sin push.", 12.5, TENUE))
+    p.append(titulo("Cada pez es un repo"))
+    p.append(T(28, 68, "Los que duermen llevan más de 45 días sin cambios.", 13, TENUE))
     return svg(alto, "".join(p), vertical("f", (0, MAR3), (.8, "#0a2342"), (1, "#0a1c36"))
                + vertical("arena", (0, "#d9a866"), (.22, "#a8744f"), (.58, "#4a3346"), (1, PAGINA))
                + '<linearGradient id="rayo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fe8ff" stop-opacity="0"/><stop offset=".25" stop-color="#8fe8ff" stop-opacity=".15"/><stop offset="1" stop-color="#8fe8ff" stop-opacity="0"/></linearGradient>',

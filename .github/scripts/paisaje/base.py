@@ -13,12 +13,10 @@ W = 846  # ancho real de la columna del README en GitHub: así no hay medios pí
 # Colores donde se tocan las escenas. Cada una empieza donde termina la anterior.
 CIELO0 = "#0b1220"   # fondo del banner de Mellon Collie
 CIELO1 = "#12163a"   # fin de proyectos
-CIELO2 = "#1f1a4d"   # fin de constelación
 CIELO3 = "#2b1d5e"   # fin de la nave
 CIELO4 = "#3d2068"   # fin del mapa
-MAR0 = "#0f5c6e"     # fin del atardecer
+MAR0 = "#0f5c6e"     # fin de Managua
 MAR1 = "#0d4a63"     # fin del casete
-MAR2 = "#0b3a57"     # fin de lenguajes
 MAR3 = "#092a46"     # fin de visitantes
 PAGINA = "#0d1117"   # GitHub oscuro
 
@@ -26,7 +24,7 @@ CREMA, TEXTO, TENUE = "#fff3dc", "#eef0f8", "#a9b1cc"
 ORO, NARANJA, CORAL, VINO = "#ffd65c", "#ff9a4d", "#ff7d6b", "#d6547f"
 CELESTE, TURQUESA, VERDE, VIOLETA = "#7fd4e8", "#4fd0b5", "#9bd45a", "#b79bff"
 
-# Un color por lenguaje, el mismo en estrellas, peces, barras y proyectos.
+# Un color por lenguaje, el mismo en proyectos y peces.
 LENGUAJE = {"Java": "#ff9a4d", "Python": "#5aa9ff", "Rust": "#ff7d6b", "Kotlin": "#b79bff",
             "JavaScript": "#ffd65c", "TypeScript": "#7fd4e8", "HTML": "#ff6fa3", "Swift": "#ffb38a",
             "CSS": "#9bd45a"}
@@ -51,9 +49,8 @@ def T(x, y, s, tam=14, color=TEXTO, negrita=False, ancla="", extra=""):
     return f'<text x="{x:.1f}" y="{y:.1f}" font-size="{tam}" fill="{color}"{b}{a}{extra}>{escape(str(s))}</text>'
 
 
-def prompt(orden, acento, x=28, y=40):
-    return (f'<text x="{x}" y="{y}" font-size="14"><tspan fill="{acento}" font-weight="700">uxvcharlie@arch</tspan>'
-            f'<tspan fill="{TENUE}">:~$ </tspan><tspan fill="{TEXTO}">{escape(orden)}</tspan></text>')
+def titulo(texto, x=28, y=44):
+    return T(x, y, texto, 20, CREMA, True)
 
 
 def vertical(id_, *paradas):

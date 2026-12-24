@@ -2,7 +2,7 @@ name: Perfil
 
 on:
   schedule:
-    - cron: "0 */3 * * *"   # cada 3 horas
+    - cron: "7 * * * *"   # cada hora, para que el cielo de Managua vaya al día
   workflow_dispatch:
   issues:
     # Muro de visitantes: cualquier issue nuevo es una firma, sin importar el título
@@ -52,8 +52,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN_FARO: ${{ secrets.GH_PAT }}
         run: |
-          python .github/scripts/paisaje/construir.py ${{ github.repository_owner }} \
-            --kernel "Linux 7.3.9-arch1-1" -o /tmp/salida
+          python .github/scripts/paisaje/construir.py ${{ github.repository_owner }} -o /tmp/salida
 
       # Todo va a una rama aparte con un solo commit, reemplazado cada día:
       # así main no acumula cientos de archivos viejos en el historial.

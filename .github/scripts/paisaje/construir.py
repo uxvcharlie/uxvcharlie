@@ -1,12 +1,12 @@
 """Dibuja el paisaje del perfil: baja del espacio al fondo del mar en imágenes que se ven como una sola.
 
-Los datos salen de los generadores que ya tenía el perfil (constelación, acuario, neofetch, lenguajes, faro y muro);
-el dibujo está en espacio.py y mar.py, y lo común (paleta, fuente, estrellas) en base.py.
+Los datos salen de los generadores que ya tenía el perfil (constelación, acuario, faro y muro);
+el dibujo está en espacio.py, managua.py y mar.py, el clima en cielo.py, y lo común (paleta, fuente, estrellas) en base.py.
 El casete de Spotify no se genera aquí: lo sirve el Worker con forma=mar.
 Solo usa la librería estándar.
 
 Uso:
-    GH_TOKEN=... python construir.py uxvcharlie --kernel "Linux 7.3.9-arch1-1" -o salida/
+    GH_TOKEN=... python construir.py uxvcharlie -o salida/
 """
 
 import argparse
@@ -15,7 +15,9 @@ import json
 import os
 from pathlib import Path
 
+import cielo
 import espacio
+import managua
 import mar
 from base import REPO
 
@@ -40,7 +42,6 @@ def calendario(usuario: str, token: str) -> dict:
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("usuario")
-    p.add_argument("--kernel", default="Linux 7.3.9-arch1-1")
     p.add_argument("-o", "--salida", default=".")
     a = p.parse_args()
     token = os.environ["GH_TOKEN"]
@@ -58,11 +59,9 @@ def main():
         "stack": espacio.stack(),
         "robosim-3d": espacio.robosim(),
         **{c[0]: espacio.chico(i) for i, c in enumerate(espacio.CHICOS)},
-        "constelacion": espacio.constelacion(cargar("constelacion/constelacion.py").repos(a.usuario, token)),
         "nave": espacio.nave(calendario(a.usuario, token)),
         "orbita": espacio.orbita(),
-        "atardecer": mar.atardecer(cargar("neofetch/tarjeta.py").datos_github(a.usuario, token), a.kernel, encendido, ultimo),
-        "lenguajes": mar.lenguajes(cargar("lenguajes/lenguajes.py").lenguajes(a.usuario, token)),
+        "managua": managua.escena(encendido, ultimo, cielo.clima()),
         "visitantes": mar.visitantes(firmas),
         "acuario": mar.acuario(cargar("acuario/acuario.py").repos(a.usuario, token)),
     }

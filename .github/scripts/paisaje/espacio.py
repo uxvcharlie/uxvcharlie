@@ -1,4 +1,4 @@
-"""Espacio: nombre, stack, proyectos (planetas), constelación, nave y Nicaragua desde órbita."""
+"""Espacio: nombre, stack, proyectos (planetas), nave y Nicaragua desde órbita."""
 import json
 import math
 import re
@@ -6,8 +6,7 @@ import sys
 import textwrap
 from base import *
 
-sys.path[:0] = [str(REPO / ".github/scripts/constelacion"), str(REPO / ".github/scripts/mapa")]
-import constelacion as con
+sys.path.insert(0, str(REPO / ".github/scripts/mapa"))
 import mapa as geo
 
 
@@ -23,10 +22,11 @@ def nombre():
 
 def stack():
     iconos = (AQUI / "stack.svg").read_text().strip()
-    ancho, alto = 441.75, 48
-    iconos = iconos.replace("<svg ", f'<svg x="{(W - ancho) / 2}" y="14" ', 1)
-    return svg(84, f'<rect width="{W}" height="84" fill="{CIELO0}"/>' + estrellas("stack", 4, 4, W - 4, 80, 30, evita=((195, 8, 650, 70),)) + iconos,
-               titulo="Java, Kotlin, Python, Rust, TypeScript, PostgreSQL, Linux y Arch")
+    ancho = 273
+    iconos = iconos.replace("<svg ", f'<svg x="{(W - ancho) / 2}" y="50" ', 1)
+    return svg(120, f'<rect width="{W}" height="120" fill="{CIELO0}"/>' + estrellas("stack", 4, 4, W - 4, 116, 40, evita=((195, 4, 650, 104),))
+               + T(W / 2, 24, "Estudio Ingeniería en Sistemas en Managua, Nicaragua", 16, TEXTO, ancla="middle") + iconos,
+               titulo="Java, Python, Rust, TypeScript y PostgreSQL")
 
 
 # ---------- proyectos ----------
@@ -182,67 +182,6 @@ def chico(i):
                titulo, ancho=W // 2, caja=(x0, y0, W // 2, ALTO_CHICO))
 
 
-# ---------- constelación ----------
-
-# Centro de cada constelación, de la que tiene más repos a la que tiene menos.
-SITIOS = [(230, 226), (668, 300), (622, 112), (500, 352), (752, 192), (452, 118), (560, 232)]
-
-def constelacion(lista):
-    alto = 420
-    grupos = {}
-    for r in lista:
-        grupos.setdefault(r["lenguaje"], []).append(r)
-    orden = sorted(grupos, key=lambda l: (-len(grupos[l]), l))[:len(SITIOS)]
-    for l, s in zip(orden, SITIOS):
-        con.colocar(grupos[l], s)
-    visibles = [r for l in orden for r in grupos[l]]
-    p = [f'<rect width="{W}" height="{alto}" fill="url(#f)"/>',
-         # Vía láctea en diagonal.
-         f'<g mask="url(#m)"><g transform="rotate(-24 423 210)"><ellipse cx="423" cy="230" rx="620" ry="105" fill="url(#via)"/><ellipse cx="560" cy="215" rx="300" ry="50" fill="url(#via2)"/></g></g>',
-         estrellas("via", 4, 4, W - 4, alto - 4, 200)]
-    for l in orden:
-        for a, b in con.arbol(grupos[l]):
-            p.append(f'<line x1="{a["x"]:.1f}" y1="{a["y"]:.1f}" x2="{b["x"]:.1f}" y2="{b["y"]:.1f}" stroke="{color_de(l)}" stroke-opacity=".55" stroke-width="1.2"/>')
-    ocupado = [(r["x"] - 10, r["y"] - 10, r["x"] + 10, r["y"] + 10) for r in visibles]
-
-    def libre(c):
-        return c[0] >= 8 and c[2] <= W - 8 and c[1] >= 52 and c[3] <= alto - 8 and all(
-            c[2] < o[0] or c[0] > o[2] or c[3] < o[1] or c[1] > o[3] for o in ocupado)
-
-    textos = []
-    for l in orden:
-        n = len(grupos[l])
-        ancho = max(len(l) * 9.6, 60)
-        x = min(max(sum(r["x"] for r in grupos[l]) / n, ancho / 2 + 12), W - ancho / 2 - 12)
-        abajo, arriba = max(r["y"] for r in grupos[l]), min(r["y"] for r in grupos[l])
-        cand = [abajo + 34 + 8 * k for k in range(6)] + [arriba - 38 - 8 * k for k in range(6)]
-        y = next((c for c in cand if libre((x - ancho / 2, c - 14, x + ancho / 2, c + 18))), min(cand[0], alto - 26))
-        ocupado.append((x - ancho / 2, y - 14, x + ancho / 2, y + 18))
-        textos.append(T(x, y, l, 16, color_de(l), True, "middle") + T(x, y + 16, f"{n} {'repo' if n == 1 else 'repos'}", 11.5, TENUE, ancla="middle"))
-    top = sorted(visibles, key=lambda r: -r["commits"])[:7]
-    for r in visibles:
-        s, c = 6 + 2.5 * math.log2(r["commits"] + 1), color_de(r["lenguaje"])
-        p.append(f'<circle cx="{r["x"]:.1f}" cy="{r["y"]:.1f}" r="{s * 1.9:.1f}" fill="url(#b{c[1:]})" opacity=".6"/>'
-                 f'<path d="{con.estrella(r["x"], r["y"], s)}" fill="{mezcla(c, "#ffffff", .25)}"/><circle cx="{r["x"]:.1f}" cy="{r["y"]:.1f}" r="1.9" fill="#fff"/>')
-        if r in top or r["lenguaje"] != "Java":
-            w = len(r["nombre"]) * 6.9
-            for dx, dy, an in ((s + 5, 4, "start"), (-s - 5, 4, "end"), (0, s + 15, "middle"), (0, -s - 7, "middle")):
-                x0 = r["x"] + dx - (w if an == "end" else w / 2 if an == "middle" else 0)
-                caja = (x0, r["y"] + dy - 11, x0 + w, r["y"] + dy + 3)
-                if libre(caja):
-                    ocupado.append(caja)
-                    textos.append(T(r["x"] + dx, r["y"] + dy, r["nombre"], 11.5, "#d5daf0", ancla=an))
-                    break
-    fugaz = '<path d="M0,0 L-90,-34" stroke="url(#cola)" stroke-width="2" stroke-linecap="round" class="fugaz"/>'
-    colores = {color_de(l) for l in orden}
-    return svg(alto, "".join(p) + "".join(textos) + f'<g transform="translate(560 60)">{fugaz}</g>' + prompt("ls ~/repos --como-estrellas", ORO),
-               vertical("f", CIELO1, CIELO2) + mascara(alto) + halo("via", "#7d6bd6", .34) + halo("via2", "#ff9ac0", .22)
-               + '<linearGradient id="cola" x1="1" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
-               + "".join(halo(f"b{c[1:]}", c) for c in sorted(colores)),
-               "@keyframes fugaz{0%,88%{transform:translate(0,0);opacity:0}90%{opacity:1}100%{transform:translate(250px,95px);opacity:0}}.fugaz{animation:fugaz 9s linear infinite}",
-               "Constelación de repos: cada repo público es una estrella y cada lenguaje tiene su color")
-
-
 # ---------- nave ----------
 
 NIVEL = {"FIRST_QUARTILE": "#4b62d6", "SECOND_QUARTILE": "#3fb4dc", "THIRD_QUARTILE": "#5fe0a8", "FOURTH_QUARTILE": "#ffd65c"}
@@ -260,7 +199,7 @@ def nave(cal):
     p = [f'<rect width="{W}" height="{alto}" fill="url(#f)"/>',
          f'<g mask="url(#m)"><g filter="url(#bl)"><path d="M-40,150 Q200,60 420,130 T846,90 V210 Q640,150 430,215 T0,235Z" fill="url(#aur)" class="aurora"/>',
          f'<path d="M0,190 Q240,120 470,185 T846,150 V240 Q620,205 420,250 T0,262Z" fill="url(#aur2)" class="aurora" style="animation-delay:-6s"/></g></g>',
-         estrellas("nave", 4, 4, W - 4, alto - 4, 120), prompt("./nave --objetivo contribuciones", TURQUESA)]
+         estrellas("nave", 4, 4, W - 4, alto - 4, 120), titulo(f"{cal['totalContributions']:,} contribuciones en el último año")]
     y_nave = 252
     xs, ts, balas = [W / 2], [0], []
     orden_t = {}
@@ -290,8 +229,7 @@ def nave(cal):
              f'<path d="M-6,13 Q0,34 6,13Z" fill="{NARANJA}" class="llama"/><path d="M-3,13 Q0,24 3,13Z" fill="#fff6c8" class="llama"/>'
              f'<path d="M0,-20 L7,-2 L20,11 L7,9 L5,14 L-5,14 L-7,9 L-20,11 L-7,-2Z" fill="{CREMA}"/><path d="M0,-20 L7,-2 L7,9 L5,14 L0,14Z" fill="#c9b7e8"/>'
              f'<path d="M-20,11 l0,-9 M20,11 l0,-9" stroke="{CORAL}" stroke-width="3" stroke-linecap="round"/><ellipse cy="-3" rx="3" ry="6" fill="#2f8fc9"/></g>')
-    p.append(T(W - 28, 40, f"{cal['totalContributions']:,} contribuciones en el último año", 13, TEXTO, ancla="end"))
-    return svg(alto, "".join(p), vertical("f", CIELO2, CIELO3) + mascara(alto) + '<filter id="bl" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="17"/></filter>'
+    return svg(alto, "".join(p), vertical("f", CIELO1, CIELO3) + mascara(alto) + '<filter id="bl" x="-10%" y="-40%" width="120%" height="180%"><feGaussianBlur stdDeviation="17"/></filter>'
                + '<linearGradient id="aur" x1="0" x2="1"><stop offset="0" stop-color="#4fd0b5" stop-opacity="0"/><stop offset=".35" stop-color="#4fd0b5" stop-opacity=".42"/><stop offset=".7" stop-color="#7fd4e8" stop-opacity=".30"/><stop offset="1" stop-color="#b79bff" stop-opacity="0"/></linearGradient>'
                + '<linearGradient id="aur2" x1="0" x2="1"><stop offset="0" stop-color="#b79bff" stop-opacity="0"/><stop offset=".5" stop-color="#9bd45a" stop-opacity=".26"/><stop offset="1" stop-color="#4fd0b5" stop-opacity="0"/></linearGradient>',
                "@keyframes aurora{0%,100%{transform:translate(-20px,0) scaleY(1)}50%{transform:translate(20px,-8px) scaleY(1.12)}}.aurora{transform-origin:423px 170px;animation:aurora 12s ease-in-out infinite}"
@@ -308,7 +246,7 @@ LAGOS = [[(-86.55, 12.50), (-86.25, 12.47), (-86.05, 12.32), (-86.13, 12.20), (-
 def orbita():
     alto, cols, tam = 574, 60, 14
     poli = json.loads((REPO / ".github/scripts/mapa/nicaragua.json").read_text())
-    LE, FI, mx, my = tam * .6, tam * 1.14, 30, 66
+    LE, FI, mx, my = tam * .6, tam * 1.14, 171, 66
     O, E, S, N = geo.W, geo.E, geo.S, geo.N
     filas = round(cols * (N - S) / (E - O) * LE / FI)
     pos = lambda lon, lat: (mx + (lon - O) / (E - O) * cols * LE, my + (N - lat) / (N - S) * filas * FI)
@@ -348,12 +286,8 @@ def orbita():
              f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5" fill="#fff"/>'
              f'<path d="M{x:.0f},{y + 7:.0f} V{y + 62:.0f} H{x - 34:.0f}" fill="none" stroke="{ORO}" stroke-width="1.4"/>'
              + T(x - 40, y + 67, "Managua", 16, ORO, True, "end"))
-    dx = 578
-    datos = [("Vivo en", "Managua, Nicaragua"), ("Estudio", "Ingeniería en Sistemas, UAM"), ("Hora", "UTC-6 todo el año"), ("Lagos", "Cocibolca y Xolotlán"), ("Volcanes", "Momotombo y Masaya")]
-    for i, (k, v) in enumerate(datos):
-        p.append(T(dx, 178 + i * 54, k, 12.5, VERDE, True) + T(dx, 197 + i * 54, v, 14, TEXTO))
-    fondo = (f'<rect width="{W}" height="{alto}" fill="url(#f)"/><ellipse cx="280" cy="300" rx="420" ry="300" fill="url(#atm)" mask="url(#m)"/>' + estrellas("orbita", 4, 4, W - 4, alto - 4, 80, .5, ((0, 24, W, 48), (570, 160, W, 420), (24, 60, 540, 550))))
-    return svg(alto, fondo + "".join(p) + prompt("locate managua", VERDE),
+    fondo = (f'<rect width="{W}" height="{alto}" fill="url(#f)"/><ellipse cx="423" cy="300" rx="430" ry="300" fill="url(#atm)" mask="url(#m)"/>' + estrellas("orbita", 4, 4, W - 4, alto - 4, 80, .5, ((0, 24, W, 48), (165, 60, 685, 550), (0, 0, 0, 0))))
+    return svg(alto, fondo + "".join(p) + titulo("Nicaragua"),
                vertical("f", CIELO3, CIELO4) + mascara(alto) + halo("atm", "#2f7fc0", .42) + halo("luz", "#ffd65c", .75),
                "@keyframes onda{from{r:5px;opacity:1}to{r:34px;opacity:0}}.onda{animation:onda 2.6s ease-out infinite}",
                "Mapa de Nicaragua en ASCII visto desde órbita, con Managua marcada")
